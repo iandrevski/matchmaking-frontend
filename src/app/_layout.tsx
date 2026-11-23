@@ -7,6 +7,7 @@ import {
     PlusJakartaSans_800ExtraBold,
     useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
@@ -18,6 +19,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Brand, Colors } from '@/constants/theme';
 import { FavoritesProvider } from '@/favorites/favorites-context';
 import { ToastProvider } from '@/feedback/toast-context';
+import { ReminderTaps } from '@/utils/reminders';
 import {NotificationsProvider} from "@/notifications/notifications-context";
 
 SplashScreen.preventAutoHideAsync();
@@ -59,7 +61,14 @@ function RootNavigator() {
         );
     }
 
-    return user ? <AppTabs /> : <AuthScreen />;
+    return user ? (
+        <>
+            <ReminderTaps />
+            <AppTabs />
+        </>
+    ) : (
+        <AuthScreen />
+    );
 }
 
 export default function RootLayout() {
@@ -70,6 +79,7 @@ export default function RootLayout() {
         PlusJakartaSans_600SemiBold,
         PlusJakartaSans_700Bold,
         PlusJakartaSans_800ExtraBold,
+        BricolageGrotesque_800ExtraBold,
     });
 
     // splash-от останува додека не се вчита фонтот (ако падне, продолжи со системскиот)

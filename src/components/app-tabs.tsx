@@ -18,7 +18,7 @@ export default function AppTabs() {
             indicatorColor={colors.tintSoft}
             labelStyle={{ selected: { color: colors.tint } }}>
             <NativeTabs.Trigger name="index">
-                <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+                <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
                 <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="home" />} />
             </NativeTabs.Trigger>
 

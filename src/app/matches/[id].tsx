@@ -25,6 +25,8 @@ import { durationMinutes, formatDayTime, formatTime } from '@/utils/format';
 import { ScreenSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/feedback/toast-context';
 import { haptic } from '@/utils/haptics';
+import { SlideToJoin } from '@/components/slide-to-join';
+import { cancelMatchReminder, scheduleMatchReminder } from '@/utils/reminders';
 
 export default function MatchDetailsScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,18 +55,32 @@ export default function MatchDetailsScreen() {
             setSubmitting(true);
             setError(null);
             try {
-                setMatch(await action(matchId));
+                const updated = await action(matchId);
+                setMatch(updated);
                 haptic.success();
                 toast(successMessage);
+                return updated;
             } catch (e) {
                 haptic.error();
                 setError(e instanceof Error ? e.message : 'Something went wrong');
+                return null;
             } finally {
                 setSubmitting(false);
             }
         },
         [matchId, toast],
     );
+
+    // приклучување: потсетникот 1 час пред се закажува сам
+    async function join() {
+        const updated = await runAction(joinMatch, "You're in! See you on the field 🎉");
+        if (updated) scheduleMatchReminder(updated).catch(() => {});
+    }
+
+    async function leave() {
+        const updated = await runAction(leaveMatch, 'You left the match');
+        if (updated) cancelMatchReminder(updated.id).catch(() => {});
+    }
 
     // откажувањето не може да се врати, затоа првиот клик бара потврда
     function onCancelPress() {
@@ -73,7 +89,7 @@ export default function MatchDetailsScreen() {
             return;
         }
         setConfirmCancel(false);
-        runAction(cancelMatch, 'Match cancelled');
+        runAction(cancelMatch, 'Match cancelled').then((m) => m && cancelMatchReminder(m.id).catch(() => {}));
     }
 
     function openPlayer(playerId: number) {
@@ -106,7 +122,7 @@ export default function MatchDetailsScreen() {
         : match.status === 'OPEN'
           ? `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`
           : STATUS_LABELS[match.status];
-    const footerSubtitle = isParticipant && isActive ? 'See you on the field' : 'Free to join';
+    const footerSubtitle = isParticipant ? 'See you on the field' : 'Save it, a spot may open up';
 
     return (
         <ThemedView style={styles.container}>
@@ -165,7 +181,7 @@ export default function MatchDetailsScreen() {
                             match={match}
                             currentUserId={user?.id}
                             canJoin={canJoin && !submitting}
-                            onJoin={() => runAction(joinMatch, "You're in! See you on the field 🎉")}
+                            onJoin={join}
                             onPlayerPress={openPlayer}
                         />
                         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
@@ -196,33 +212,31 @@ export default function MatchDetailsScreen() {
                                 {error}
                             </ThemedText>
                         )}
-                        <View style={styles.footerRow}>
-                            <View style={styles.flex}>
-                                <ThemedText style={styles.footerTitle}>{footerTitle}</ThemedText>
-                                {isActive && (
+                        {canJoin ? (
+                            <SlideToJoin label="Slide to join · free" loading={submitting} onComplete={join} />
+                        ) : (
+                            <View style={styles.footerRow}>
+                                <View style={styles.flex}>
+                                    <ThemedText style={styles.footerTitle}>{footerTitle}</ThemedText>
                                     <ThemedText type="small" themeColor="textSecondary">
                                         {footerSubtitle}
                                     </ThemedText>
+                                </View>
+                                {isParticipant ? (
+                                    <View style={styles.footerButtons}>
+                                        <PillButton
+                                            label="Ticket"
+                                            variant="soft"
+                                            size="sm"
+                                            onPress={() => router.push({ pathname: '/matches/ticket/[id]', params: { id: match.id } })}
+                                        />
+                                        <PillButton label="Leave" variant="danger" size="sm" loading={submitting} onPress={leave} />
+                                    </View>
+                                ) : (
+                                    <PillButton label="Full" disabled onPress={() => {}} style={styles.footerButton} />
                                 )}
                             </View>
-                            {isParticipant && isActive ? (
-                                <PillButton
-                                    label="Leave"
-                                    variant="danger"
-                                    loading={submitting}
-                                    onPress={() => runAction(leaveMatch, 'You left the match')}
-                                    style={styles.footerButton}
-                                />
-                            ) : (
-                                <PillButton
-                                    label="Join match"
-                                    disabled={!canJoin}
-                                    loading={submitting}
-                                    onPress={() => runAction(joinMatch, "You're in! See you on the field 🎉")}
-                                    style={styles.footerButton}
-                                />
-                            )}
-                        </View>
+                        )}
                     </View>
                 )}
             </SafeAreaView>
@@ -367,6 +381,10 @@ const styles = StyleSheet.create({
         fontSize: 18,
         lineHeight: 24,
         fontWeight: 800,
+    },
+    footerButtons: {
+        flexDirection: 'row',
+        gap: Spacing.two,
     },
     footerButton: {
         minWidth: 150,

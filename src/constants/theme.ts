@@ -108,6 +108,7 @@ export const FontFamily = {
   semibold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
   extrabold: 'PlusJakartaSans_800ExtraBold',
+  display: 'BricolageGrotesque_800ExtraBold', // спортски наслови
 } as const;
 
 export function fontForWeight(weight?: string | number) {
