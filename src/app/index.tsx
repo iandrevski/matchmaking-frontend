@@ -158,7 +158,7 @@ function TodayScreen() {
                             <ThemedText style={styles.kicker}>NO GAME BOOKED</ThemedText>
                             <DisplayText style={styles.noGameTitle}>Your next match{'\n'}starts here.</DisplayText>
                             <Pressable
-                                onPress={() => router.push({ pathname: '/matches/discover', params: { when } })}
+                                onPress={() => router.push({ pathname: '/matches', params: { when } })}
                                 style={({ pressed }) => [styles.accentButton, pressed && styles.pressed]}>
                                 <ThemedText style={styles.accentButtonText}>Find a game</ThemedText>
                                 <Icon name="arrow-right" size={18} color={Brand.onAccent} />
@@ -191,7 +191,7 @@ function TodayScreen() {
                             ))}
                         </View>
                         <Pressable
-                            onPress={() => router.push({ pathname: '/matches/discover', params: { sportId: sportId ?? undefined, when } })}
+                            onPress={() => router.push({ pathname: '/matches', params: { sportId: sportId ?? undefined, when } })}
                             accessibilityRole="button"
                             style={({ pressed }) => [styles.findButton, pressed && styles.pressed]}>
                             <ThemedText style={styles.findText}>Find me a game</ThemedText>

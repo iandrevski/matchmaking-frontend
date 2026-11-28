@@ -22,18 +22,23 @@ export default function AppTabs() {
                 <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="home" />} />
             </NativeTabs.Trigger>
 
+            <NativeTabs.Trigger name="matches" hidden={isPartner}>
+                <NativeTabs.Trigger.Label>Discover</NativeTabs.Trigger.Label>
+                <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="compass" />} />
+            </NativeTabs.Trigger>
+
+            <NativeTabs.Trigger name="tickets" hidden={isPartner}>
+                <NativeTabs.Trigger.Label>Tickets</NativeTabs.Trigger.Label>
+                <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="credit-card" />} />
+            </NativeTabs.Trigger>
+
             <NativeTabs.Trigger name="venues">
                 <NativeTabs.Trigger.Label>Venues</NativeTabs.Trigger.Label>
                 <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="map-pin" />} />
             </NativeTabs.Trigger>
 
-            <NativeTabs.Trigger name="matches" hidden={isPartner}>
-                <NativeTabs.Trigger.Label>Matches</NativeTabs.Trigger.Label>
-                <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="calendar" />} />
-            </NativeTabs.Trigger>
-
             <NativeTabs.Trigger name="profile" hidden={isPartner}>
-                <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+                <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
                 <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="user" />} />
             </NativeTabs.Trigger>
         </NativeTabs>
