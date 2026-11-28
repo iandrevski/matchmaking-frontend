@@ -1,34 +1,28 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getMyProfile, getPlayerMatches, getPlayerReviewSummary, updateMyProfile } from '@/api/client';
 import type { Match, Player, PlayerReviewSummary } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
+import { ActivityHeatmap } from '@/components/activity-heatmap';
+import { PlayerCard } from '@/components/player-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
+import { DisplayText } from '@/components/ui/display-text';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { PillButton } from '@/components/ui/pill-button';
-import {
-    BottomTabInset,
-    Brand,
-    FontFamily,
-    MaxContentWidth,
-    Radius,
-    Spacing,
-    TopTabInset,
-} from '@/constants/theme';
+import { ScreenSkeleton } from '@/components/ui/skeleton';
+import { BottomTabInset, Brand, FontFamily, MaxContentWidth, Radius, Spacing, TopTabInset } from '@/constants/theme';
 import { useFavorites } from '@/favorites/favorites-context';
+import { useToast } from '@/feedback/toast-context';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDayTime } from '@/utils/format';
+import { hoursPlayed, weekStreak } from '@/utils/activity';
+import { haptic } from '@/utils/haptics';
 import { past } from '@/utils/matches';
 import { REVIEW_TAG_LABELS } from '@/utils/review-tags';
-import { ScreenSkeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/feedback/toast-context';
-import { haptic } from '@/utils/haptics';
 
 // "" → null, "180,5" → 180.5, невалиден текст → NaN
 function toNumber(text: string) {
@@ -86,6 +80,16 @@ export default function ProfileScreen() {
         }, [user]),
     );
 
+    const sports = useMemo(() => {
+        // спортови подредени по тоа колку често ги игра
+        const counts = new Map<string, number>();
+        pastMatches.forEach((m) => counts.set(m.sport.name, (counts.get(m.sport.name) ?? 0) + 1));
+        return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+    }, [pastMatches]);
+    const streak = useMemo(() => weekStreak(pastMatches), [pastMatches]);
+    const hours = useMemo(() => hoursPlayed(pastMatches), [pastMatches]);
+    const venues = useMemo(() => new Set(pastMatches.map((m) => m.venueId)).size, [pastMatches]);
+
     function cancelEdit() {
         if (profile) fillForm(profile);
         setError(null);
@@ -120,52 +124,72 @@ export default function ProfileScreen() {
         }
     }
 
+    async function shareCard() {
+        if (!user) return;
+        const rating = summary?.averageStars;
+        const parts = [
+            `${user.username} on Sportify`,
+            rating != null ? `${rating.toFixed(1)} teammate rating` : null,
+            `${pastMatches.length} matches`,
+            streak > 0 ? `${streak}-week streak` : null,
+        ].filter(Boolean);
+        try {
+            await Share.share({ message: `${parts.join(' · ')}. Come play with me!` });
+        } catch {
+            // корисникот го затворил менито
+        }
+    }
+
     if (loading || !user) {
         return <ScreenSkeleton />;
     }
 
-    const rating = summary?.averageStars ?? null;
     const topTags = summary?.tags.slice(0, 2).map((t) => REVIEW_TAG_LABELS[t.tag]) ?? [];
-    const lastMatch = pastMatches[0];
-    const inputStyle = [
-        styles.input,
-        { color: theme.text, backgroundColor: theme.background, borderColor: theme.border },
-    ];
+    const inputStyle = [styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.border }];
 
     return (
         <ThemedView style={styles.container}>
             <SafeAreaView style={styles.safeArea}>
-                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-                    <ThemedText type="subtitle" style={styles.pageTitle}>
-                        Profile
-                    </ThemedText>
+                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                    <View style={styles.header}>
+                        <DisplayText style={styles.title}>Me</DisplayText>
+                        <PillButton label="Share card" icon="share" variant="outline" size="sm" onPress={shareCard} />
+                    </View>
 
-                    {/* кој си и колку играш */}
-                    <Card variant="dark" style={styles.hero}>
-                        <View style={styles.heroTop}>
-                            <Avatar username={user.username} size={68} ring="rgba(255,255,255,0.9)" />
-                            <View style={styles.flex}>
-                                <ThemedText style={styles.name} numberOfLines={1}>
-                                    {user.username}
-                                </ThemedText>
-                                <ThemedText style={styles.muted} numberOfLines={1}>
-                                    {user.email}
+                    <PlayerCard
+                        username={user.username}
+                        rating={summary?.averageStars ?? null}
+                        sports={sports}
+                        streak={streak}
+                        tags={summary?.tags ?? []}
+                    />
+
+                    <View style={styles.stats}>
+                        <Stat label="Matches" value={pastMatches.length} />
+                        <Stat label="Hours" value={hours} />
+                        <Stat label="Venues" value={venues} />
+                    </View>
+
+                    <Pressable
+                        onPress={() => router.push('/profile/past-matches')}
+                        accessibilityRole="button"
+                        accessibilityLabel="Open your season"
+                        style={({ pressed }) => pressed && styles.pressed}>
+                        <Card style={styles.season}>
+                            <View style={styles.rowBetween}>
+                                <DisplayText style={styles.cardTitle}>Your season</DisplayText>
+                                <ThemedText type="smallBold" themeColor="tint">
+                                    See all ›
                                 </ThemedText>
                             </View>
-                        </View>
-                        <View style={[styles.stats, { borderTopColor: Brand.onDarkFaint }]}>
-                            <Stat value={String(pastMatches.length)} label="Matches" />
-                            <View style={styles.divider} />
-                            <Stat value={rating === null ? '—' : rating.toFixed(1)} label="Rating" accent />
-                            <View style={styles.divider} />
-                            <Stat value={String(summary?.reviewCount ?? 0)} label="Reviews" />
-                        </View>
-                    </Card>
+                            <ActivityHeatmap matches={pastMatches} />
+                        </Card>
+                    </Pressable>
 
                     {/* лични податоци: преглед, а уредување на клик */}
                     <Card style={styles.details}>
-                        <View style={styles.detailsHeader}>
-                            <ThemedText style={styles.cardTitle}>Your details</ThemedText>
+                        <View style={styles.rowBetween}>
+                            <ThemedText style={styles.detailsTitle}>Your details</ThemedText>
                             {!editing && (
                                 <Pressable onPress={() => setEditing(true)} hitSlop={8}>
                                     <ThemedText type="smallBold" themeColor="tint">
@@ -180,7 +204,11 @@ export default function ProfileScreen() {
                                 <Field label="Age" value={age} onChange={setAge} style={inputStyle} keyboard="number-pad" />
                                 <Field label="Height (cm)" value={height} onChange={setHeight} style={inputStyle} />
                                 <Field label="Weight (kg)" value={weight} onChange={setWeight} style={inputStyle} />
-                                {error && <ThemedText type="small" style={styles.error}>{error}</ThemedText>}
+                                {error && (
+                                    <ThemedText type="small" style={styles.error}>
+                                        {error}
+                                    </ThemedText>
+                                )}
                                 <View style={styles.editActions}>
                                     <PillButton label="Cancel" variant="outline" onPress={cancelEdit} style={styles.flex} />
                                     <PillButton label="Save" loading={saving} onPress={onSave} style={styles.flex} />
@@ -197,10 +225,9 @@ export default function ProfileScreen() {
 
                     <ListGroup label="Activity">
                         <ListRow
-                            icon="clock"
-                            title="Past matches"
-                            subtitle={lastMatch ? `Last: ${formatDayTime(lastMatch.dateFrom)}` : 'No matches played yet'}
-                            value={pastMatches.length}
+                            icon="bar-chart-2"
+                            title="Season"
+                            subtitle={`${pastMatches.length} matches · ${hours} h played`}
                             onPress={() => router.push('/profile/past-matches')}
                         />
                         <ListRow
@@ -219,9 +246,7 @@ export default function ProfileScreen() {
                             icon="star"
                             title="What teammates say"
                             subtitle={topTags.length > 0 ? topTags.join(' · ') : 'No reviews yet'}
-                            onPress={() =>
-                                router.push({ pathname: '/matches/player/[id]', params: { id: user.id } })
-                            }
+                            onPress={() => router.push({ pathname: '/matches/player/[id]', params: { id: user.id } })}
                         />
                     </ListGroup>
 
@@ -234,12 +259,14 @@ export default function ProfileScreen() {
     );
 }
 
-function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
+function Stat({ label, value }: { label: string; value: number }) {
     return (
-        <View style={styles.stat}>
-            <ThemedText style={[styles.statValue, accent && { color: Brand.accent }]}>{value}</ThemedText>
-            <ThemedText style={styles.statLabel}>{label}</ThemedText>
-        </View>
+        <Card style={styles.stat}>
+            <ThemedText style={styles.statLabel} themeColor="textSecondary">
+                {label}
+            </ThemedText>
+            <DisplayText style={styles.statValue}>{value}</DisplayText>
+        </Card>
     );
 }
 
@@ -287,11 +314,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'center',
     },
-    centered: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
     safeArea: {
         flex: 1,
         maxWidth: MaxContentWidth,
@@ -303,64 +325,54 @@ const styles = StyleSheet.create({
         paddingBottom: BottomTabInset + Spacing.five,
         gap: Spacing.four,
     },
-    pageTitle: {
-        marginHorizontal: Spacing.one,
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    title: {
+        fontSize: 34,
+        lineHeight: 40,
     },
     flex: {
         flex: 1,
     },
-    hero: {
-        gap: Spacing.four,
-    },
-    heroTop: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.three,
-    },
-    name: {
-        color: Brand.onDark,
-        fontSize: 24,
-        lineHeight: 30,
-        fontWeight: 800,
-    },
-    muted: {
-        color: Brand.onDarkMuted,
-        fontSize: 14,
-        lineHeight: 20,
+    pressed: {
+        opacity: 0.9,
     },
     stats: {
         flexDirection: 'row',
-        paddingTop: Spacing.three,
-        borderTopWidth: 1,
+        gap: Spacing.two,
     },
     stat: {
         flex: 1,
-        alignItems: 'center',
-    },
-    statValue: {
-        color: Brand.onDark,
-        fontSize: 26,
-        lineHeight: 32,
-        fontWeight: 800,
+        gap: 2,
     },
     statLabel: {
-        color: Brand.onDarkMuted,
-        fontSize: 13,
-        lineHeight: 18,
+        fontSize: 12,
+        lineHeight: 16,
+        fontWeight: 700,
     },
-    divider: {
-        width: 1,
-        backgroundColor: Brand.onDarkFaint,
+    statValue: {
+        fontSize: 26,
+        lineHeight: 32,
     },
-    details: {
+    season: {
         gap: Spacing.three,
     },
-    detailsHeader: {
+    rowBetween: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
     },
     cardTitle: {
+        fontSize: 20,
+        lineHeight: 26,
+    },
+    details: {
+        gap: Spacing.three,
+    },
+    detailsTitle: {
         fontSize: 17,
         lineHeight: 24,
         fontWeight: 800,

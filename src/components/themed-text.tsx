@@ -26,7 +26,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 
   // Plus Jakarta Sans: на телефон тежината се бира со името на фонтот, не со fontWeight
   const { fontWeight, ...withoutWeight } = flat;
-  const finalStyle = type === 'code' ? flat : [withoutWeight, { fontFamily: fontForWeight(fontWeight) }];
+  const finalStyle = type === 'code' ? flat : [withoutWeight, { fontFamily: flat.fontFamily ?? fontForWeight(fontWeight) }];
 
   return <Text style={finalStyle} {...rest} />;
 }

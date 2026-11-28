@@ -25,19 +25,25 @@ export default function AppTabs() {
         <TabList asChild>
           <CustomTabList>
             <TabTrigger name="home" href="/" asChild>
-              <TabButton>Home</TabButton>
+              <TabButton>Today</TabButton>
             </TabTrigger>
+            
+            {!isPartner && (
+                <TabTrigger name="matches" href="/matches" asChild>
+                  <TabButton>Discover</TabButton>
+                </TabTrigger>
+            )}
+            {!isPartner && (
+                <TabTrigger name="tickets" href="/tickets" asChild>
+                  <TabButton>Tickets</TabButton>
+                </TabTrigger>
+            )}
             <TabTrigger name="venues" href="/venues" asChild>
               <TabButton>Venues</TabButton>
             </TabTrigger>
             {!isPartner && (
-                <TabTrigger name="matches" href="/matches" asChild>
-                  <TabButton>Matches</TabButton>
-                </TabTrigger>
-            )}
-            {!isPartner && (
                 <TabTrigger name="profile" href="/profile" asChild>
-                  <TabButton>Profile</TabButton>
+                  <TabButton>Me</TabButton>
                 </TabTrigger>
             )}
           </CustomTabList>
@@ -117,7 +123,7 @@ const styles = StyleSheet.create({
   },
   tabButtonView: {
     paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.two,
     borderRadius: Spacing.four,
   },
 });
