@@ -42,6 +42,9 @@ example
 /ios
 /android
 
+# Firebase (на EAS доаѓа од тајната променлива GOOGLE_SERVICES_JSON)
+google-services.json
+
 # Claude Code
 .claude/
 CLAUDE.md
