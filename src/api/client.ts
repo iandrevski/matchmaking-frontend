@@ -267,6 +267,14 @@ export const markNotificationRead = (id: number) =>
 export const markAllNotificationsRead = () =>
     apiFetch<{ count: number }>('/notifications/read-all', { method: 'POST' });
 
+// ---------- Push ----------
+// телефонот го пријавува својот Expo push токен (по најава) и го одјавува (при одјава)
+export const registerPushToken = (token: string) =>
+    apiFetch<void>('/push-tokens', { method: 'POST', body: JSON.stringify({ token }) });
+
+export const unregisterPushToken = (token: string) =>
+    apiFetch<void>('/push-tokens', { method: 'DELETE', body: JSON.stringify({ token }) });
+
 // ---------- Reports ----------
 export const reportPlayer = (playerId: number, body: ReportRequest) =>
     apiFetch<void>(`/players/${playerId}/reports`, { method: 'POST', body: JSON.stringify(body) });

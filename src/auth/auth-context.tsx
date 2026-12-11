@@ -10,6 +10,7 @@ import {
 } from '@/api/client';
 import type { AuthResponse, RegisterRequest, User } from '@/api/types';
 import { clearToken, loadToken, saveToken } from '@/auth/token-storage';
+import { unregisterPush } from '@/notifications/push-token';
 
 type AccountType = 'player' | 'partner';
 
@@ -28,6 +29,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const logout = useCallback(async () => {
+        // мора пред setAuthToken(null): одјавата на push токенот бара најава
+        unregisterPush();
         setAuthToken(null);
         setUser(null);
         await clearToken();

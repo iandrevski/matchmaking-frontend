@@ -1,6 +1,4 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
-import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import type { Match } from '@/api/types';
@@ -10,21 +8,12 @@ import { formatTime } from '@/utils/format';
 const supported = Platform.OS !== 'web';
 const BEFORE_MS = 60 * 60 * 1000; // 1 час пред почетокот
 
-if (supported) {
-    Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-            shouldShowBanner: true,
-            shouldShowList: true,
-            shouldPlaySound: true,
-            shouldSetBadge: false,
-        }),
-    });
-    if (Platform.OS === 'android') {
-        Notifications.setNotificationChannelAsync('reminders', {
-            name: 'Match reminders',
-            importance: Notifications.AndroidImportance.HIGH,
-        }).catch(() => {});
-    }
+// банерот во преден план и тапот на потсетник ги средува PushNotifications (notifications/push-notifications.tsx)
+if (supported && Platform.OS === 'android') {
+    Notifications.setNotificationChannelAsync('reminders', {
+        name: 'Match reminders',
+        importance: Notifications.AndroidImportance.HIGH,
+    }).catch(() => {});
 }
 
 export type ReminderResult = 'scheduled' | 'denied' | 'too-late' | 'unsupported';
@@ -76,19 +65,4 @@ export async function scheduleMatchReminder(match: Match): Promise<ReminderResul
 // „17:00“: кога ќе стигне потсетникот
 export function reminderTime(match: Match) {
     return formatTime(new Date(new Date(match.dateFrom).getTime() - BEFORE_MS).toISOString());
-}
-
-// клик на потсетник → отвори го натпреварот
-export function ReminderTaps() {
-    useEffect(() => {
-        if (!supported) return;
-        const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-            const matchId = response.notification.request.content.data?.matchId;
-            if (typeof matchId === 'number') {
-                router.push({ pathname: '/matches/[id]', params: { id: matchId } });
-            }
-        });
-        return () => subscription.remove();
-    }, []);
-    return null;
 }

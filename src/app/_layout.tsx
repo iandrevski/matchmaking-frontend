@@ -9,7 +9,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import * as SplashScreen from 'expo-splash-screen';
-import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, useColorScheme } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/auth/auth-context';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -19,8 +19,8 @@ import { ThemedView } from '@/components/themed-view';
 import { Brand, Colors } from '@/constants/theme';
 import { FavoritesProvider } from '@/favorites/favorites-context';
 import { ToastProvider } from '@/feedback/toast-context';
-import { ReminderTaps } from '@/utils/reminders';
-import {NotificationsProvider} from "@/notifications/notifications-context";
+import { NotificationsProvider } from '@/notifications/notifications-context';
+import { PushNotifications } from '@/notifications/push-notifications';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -63,7 +63,7 @@ function RootNavigator() {
 
     return user ? (
         <>
-            <ReminderTaps />
+            {Platform.OS !== 'web' && <PushNotifications userId={user.id} />}
             <AppTabs />
         </>
     ) : (
